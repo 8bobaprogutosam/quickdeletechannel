@@ -3,5 +3,6 @@
   "description": "Adds a red 'Delete Channel' button to the bottom of the channel long-press menu. Deletes instantly, no confirmation.",
   "authors": [{ "name": "8ock" }],
   "main": "index.js",
+  "hash": "qdc-1",
   "vendetta": { "icon": "ic_message_delete" }
 }
