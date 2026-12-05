@@ -13,6 +13,27 @@
   // v2 = DEBUG BUILD: shows a toast whenever a channel menu opens, so we can see what works.
   const DEBUG = true;
 
+
+  let dumped = false;
+  function nodeName(t) {
+    if (!t) return "null";
+    if (typeof t === "string") return t;
+    return t.displayName || t.name || (t.type && (t.type.displayName || t.type.name)) || (t.render && t.render.name) || "anon";
+  }
+  function dumpTree(root) {
+    const out = [];
+    function walk(n, d) {
+      if (out.length > 70 || d > 8 || n == null) return;
+      if (Array.isArray(n)) { n.forEach(function (c) { walk(c, d); }); return; }
+      if (typeof n !== "object" || !n.props) return;
+      const keys = Object.keys(n.props).filter(function (k) { return k !== "children"; }).slice(0, 6).join(",");
+      out.push(new Array(d + 1).join(" ") + nodeName(n.type) + "{" + keys + "}");
+      walk(n.props.children, d + 1);
+    }
+    walk(root, 0);
+    return out.join("\n");
+  }
+
   const unpatches = [];
   const patched = new WeakSet();
 
@@ -50,6 +71,15 @@
           if (DEBUG) {
             showToast("QDC key=" + key + " rows=" + !!rows, getAssetIDByName("Check"));
             console.log("[QuickDeleteChannel] key:", key, "propKeys:", Object.keys(props), "rows:", !!rows);
+          }
+          if (DEBUG && !dumped && (!rows || !sample)) {
+            dumped = true;
+            const text = "QDC DUMP key=" + key + "\nprops: " + Object.keys(props).join(",") + "\n" + dumpTree(res);
+            let copied = false;
+            try { vendetta.metro.common.clipboard.setString(text); copied = true; } catch (e) {}
+            if (!copied) { try { findByProps("setString").setString(text); copied = true; } catch (e) {} }
+            console.log(text);
+            showToast(copied ? "QDC debug copied - paste it in chat" : "QDC debug in logs only", getAssetIDByName("Check"));
           }
           if (!rows || !sample) return;
           if (rows.some(function (r) { return r && r.key === "qdc-delete"; })) return;
